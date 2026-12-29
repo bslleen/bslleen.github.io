@@ -1,0 +1,10 @@
+{
+  "upload_type": "software",
+  "title": "PROJECT TITLE",
+  "description": "What this release is, and what it is not.",
+  "creators": [
+    {"name": "Boussiala, Lina", "affiliation": "Université 8 Mai 1945 – Guelma", "orcid": "XXXX-XXXX-XXXX-XXXX"}
+  ],
+  "keywords": ["keyword"],
+  "license": "CHOOSE-AN-SPDX-ID"
+}

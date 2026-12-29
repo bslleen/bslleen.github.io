@@ -1,0 +1,143 @@
+# Single source of truth for https://bslleen.github.io and the GitHub profile README.
+# Edit this file, push, and both update. Every statement here must be true and
+# checkable. Status is one of: ongoing, planned, completed, published.
+
+site_url: https://bslleen.github.io
+
+identity:
+  name: Lina Boussiala
+  github: bslleen
+  email: bslleena@gmail.com
+  linkedin: https://www.linkedin.com/in/lina-boussiala-938831345
+  engineering_portfolio: https://m-eight-green.vercel.app
+  # Add identifiers only once the account exists. `python scripts/set_orcid.py <iD>` sets ORCID.
+  orcid:                  # e.g. 0000-0000-0000-0000 (16 digits)
+  orcid_authenticated: false   # true only after linking the iD through ORCID sign-in on GitHub
+  google_scholar:         # profile URL, once there is something to list
+  huggingface:            # profile URL
+
+role: Fourth-year AI Engineering student
+affiliation:
+  name: Université 8 Mai 1945 – Guelma
+  url: https://www.univ-guelma.dz
+  country: Algeria
+graduation: 2028   # expected
+
+headline: Language technology for Algerian Darija, and the evidence behind it.
+intro: >-
+  I am interested in what models actually rely on when they read a low-resource language, and in building the
+  data and software needed to check it.
+
+interests:
+  - name: Natural language processing for low-resource languages
+    note: Algerian Darija, written in Arabic and Latin script and mixed with French.
+  - name: Computational linguistics
+    note: How grammar, such as negation, is picked up (or missed) by models.
+  - name: Machine learning
+    note: Evaluation with controls and confidence intervals.
+  - name: Federated and privacy-preserving learning
+    note: An interest I am reading into. I have no project on it yet.
+  - name: Geospatial AI
+    note: Satellite imagery for environmental questions close to home.
+
+questions:
+  - text: Do sentiment models for Algerian Darija actually rely on negation words, or do they reach “negative” by other routes?
+    status: ongoing
+  - text: What can public app reviews tell us, reliably, about transportation services in Algeria?
+    status: ongoing
+  - text: How has forest cover in Skikda recovered after fire, and how much can free satellite imagery show about it?
+    status: planned
+
+research:
+  - slug: darija-negation
+    title: Negation reliance in Algerian Darija sentiment classification
+    status: ongoing
+    kind: Group course paper, in preparation
+    summary: >-
+      Tests how far DziriBERT and a general-purpose LLM depend on explicit
+      negation markers when they classify app reviews as negative.
+    method:
+      - Remove the negation marker from a review and record whether the predicted label changes.
+      - Remove the same number of randomly chosen words of similar length, as a control.
+      - Compare the two effects, so that damage from deleting any word is not mistaken for reliance on negation.
+    availability: Code, data and results are not public while the paper is in preparation.
+    figure: ablation-pipeline
+  - slug: dz-digital-pulse
+    title: DZ Digital Pulse
+    status: ongoing
+    kind: Team course project in business intelligence
+    summary: >-
+      Business intelligence and NLP analysis of public Google Play reviews and
+      store figures for Algerian transportation apps.
+    method:
+      - Scheduled collection of store figures and reviews, with a backup collector on GitHub Actions.
+      - Cleaning and checks in an ETL step, with reviewer identities pseudonymised.
+      - LLM-assisted language, sentiment and topic labelling, checked against samples reviewed by hand.
+      - A warehouse (built by a teammate) behind a Streamlit dashboard.
+    role: My part includes collection, ETL, the labelling pipeline and its evaluation, and the dashboard.
+    availability: The repository is private because it holds review data and teammates’ work.
+    figure: pulse-pipeline
+  - slug: skikda-forest-recovery
+    title: Forest recovery after fire in Skikda
+    status: planned
+    kind: Independent study, protocol stage
+    summary: >-
+      A satellite-imagery study of how burned forest in Skikda recovers, using
+      openly available Sentinel-2 data. No analysis has been run yet.
+    motivation: >-
+      The Algerian Space Agency (ASAL) reported 3,179.14 ha burned in Skikda in
+      its analysis of the 2021 fire season.
+    motivation_source:
+      label: ASAL, Use of space technologies to monitor forest fires in Algeria (2021), p. 9
+      url: https://www.un-spider.org/sites/default/files/12_Conf2021_ASAL_UseOfSpaceTechsToMonitorForestFires.pdf
+    method:
+      - Delineate burned areas from the change in Normalized Burn Ratio (dNBR).
+      - Track vegetation indices over the following seasons against unburned reference forest.
+      - Report cloud cover, seasonality and the lack of field validation as limits.
+    availability: A written protocol and tested index functions exist in a private repository.
+    figure: skikda-map
+
+engineering:
+  - name: baggage-sim
+    kind: Simulation study (university module)
+    summary: >-
+      Discrete-event simulation of an airport baggage claim. Nine what-if
+      scenarios compared with a baseline over 40 paired replications with 95%
+      confidence intervals; its queueing sub-model is checked against theory.
+    tags: [Python, SimPy, Streamlit, pytest]
+    url:
+    note: Code private
+  - name: secure-notes-vault
+    kind: Backend
+    summary: Notes REST API with Argon2 password hashing, server-side sessions, rate limits and validated uploads.
+    tags: [Python, FastAPI, SQLAlchemy]
+    url: https://github.com/bslleen/secure-notes-vault
+  - name: job-discovery
+    kind: Data pipeline
+    summary: Crawls, scrapes, normalises and scores job postings, locally on SQLite.
+    tags: [Python, SQLite, Flask, pytest]
+    url: https://github.com/bslleen/job-discovery
+  - name: tracker
+    kind: Web application
+    summary: Self-learning tracker with unit, end-to-end, accessibility and security-rule tests.
+    tags: [TypeScript, React, Firebase, Playwright]
+    url: https://github.com/bslleen/tracker
+  - name: bot
+    kind: LLM application
+    summary: Language-learning chatbot with a server-side system prompt, rate limiting and bounded conversation history.
+    tags: [Node.js, React, Claude API]
+    url: https://github.com/bslleen/bot
+  - name: lex
+    kind: Web application
+    summary: Personal vocabulary library with accent-insensitive fuzzy search and owner-only database rules.
+    tags: [Next.js, TypeScript, Firebase]
+    url: https://github.com/bslleen/lex
+
+expertise:
+  Languages: [Python, TypeScript, JavaScript, SQL, Dart]
+  Machine learning and NLP: [PyTorch, Hugging Face Transformers, pandas, NumPy, LLM-assisted labelling]
+  Research practice: [Controlled experiments, Bootstrap intervals, Discrete-event simulation]
+  Engineering: [FastAPI, Streamlit, React, Next.js, Firebase, GitHub Actions, pytest, Playwright]
+
+# Hand-added entries only for work that exists. ORCID works are added automatically.
+publications: []

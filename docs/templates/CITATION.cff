@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "PROJECT TITLE"
+type: software        # or dataset
+authors:
+  - family-names: Boussiala
+    given-names: Lina
+    # orcid: "https://orcid.org/XXXX-XXXX-XXXX-XXXX"
+    affiliation: "Université 8 Mai 1945 – Guelma"
+repository-code: "https://github.com/bslleen/REPOSITORY"
+version: "0.1.0"
+date-released: "YYYY-MM-DD"
+# license: choose one before any public release
