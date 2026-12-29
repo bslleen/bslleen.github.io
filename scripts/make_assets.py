@@ -106,10 +106,10 @@ def sentence(c, x, y, size, anchor="middle"):
 
 
 def banner(c):
-    b = [DISPLAY.path("Lina", -6, 132, 132, c["ink"]), DISPLAY.path("Boussiala", 118, 248, 132, c["ink"]),
+    b = [DISPLAY.path("Lina", 2, 132, 132, c["ink"]), DISPLAY.path("Boussiala", 124, 248, 132, c["ink"]),
          ITALIC.path("What does a model actually read?", 122, 322, 34, c["accent"])]
     b += [line(760, 36, 760, 330, c["rule"]),
-          sentence(c, 990, 176, 62),
+          sentence(c, 990, 176, min(62, 370 * 62 / ARABIC.width(SENTENCE, 62))),  # fit the column
           ITALIC.path("“Today I can’t book.”", 990, 232, 24, c["muted"], "middle"),
           ITALIC.path("Delete what is in burgundy.", 990, 292, 22, c["muted"], "middle"),
           ITALIC.path("Does the model notice?", 990, 322, 22, c["muted"], "middle")]
