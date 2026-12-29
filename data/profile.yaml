@@ -129,7 +129,7 @@ engineering:
     url: https://github.com/bslleen/bot
   - name: lex
     kind: Web application
-    summary: Personal vocabulary library with accent-insensitive fuzzy search and owner-only database rules.
+    summary: Personal vocabulary library with fuzzy search, tags and owner-only database rules.
     tags: [Next.js, TypeScript, Firebase]
     url: https://github.com/bslleen/lex
 
