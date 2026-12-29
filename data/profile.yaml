@@ -24,6 +24,7 @@ affiliation:
 graduation: 2028   # expected
 
 headline: Language technology for Algerian Darija, and the evidence behind it.
+opening_question: What does a model actually read?
 intro: >-
   I am interested in what models actually rely on when they read a low-resource language, and in building the
   data and software needed to check it.
@@ -57,7 +58,7 @@ research:
       Tests how far DziriBERT and a general-purpose LLM depend on explicit
       negation markers when they classify app reviews as negative.
     method:
-      - Remove the negation marker from a review and record whether the predicted label changes.
+      - Remove the negation marker from a review and record whether the label stops being negative.
       - Remove the same number of randomly chosen words of similar length, as a control.
       - Compare the two effects, so that damage from deleting any word is not mistaken for reliance on negation.
     availability: Code, data and results are not public while the paper is in preparation.
@@ -141,3 +142,6 @@ expertise:
 
 # Hand-added entries only for work that exists. ORCID works are added automatically.
 publications: []
+
+# Published notes only: {title, url, date, summary}. The Writing page appears when this is not empty.
+writing: []

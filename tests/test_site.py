@@ -165,3 +165,21 @@ def test_colour_contrast_meets_wcag_aa():
         for fg in ("ink", "muted", "accent"):
             for bg in ("paper", "soft"):
                 assert _ratio(c[fg], c[bg]) >= 4.5, (fg, bg, c[fg], c[bg])
+
+
+def test_empty_sections_are_hidden_until_they_have_content(tmp_path):
+    data = build.load()
+    data["identity"]["orcid"] = None
+    data["writing"] = []
+    out = build.build(data, tmp_path / "empty")
+    home = (out / "index.html").read_text()
+    for name in ("publications", "writing"):
+        assert not (out / name).exists()
+        assert f'href="{name}/"' not in home
+
+    data["publications"] = [{"title": "Fixture paper", "year": "2030"}]
+    data["writing"] = [{"title": "Fixture note", "url": "https://example.org", "date": "2030-01-01", "summary": "x"}]
+    out = build.build(data, tmp_path / "full")
+    assert "Fixture paper" in (out / "publications" / "index.html").read_text()
+    assert "Fixture note" in (out / "writing" / "index.html").read_text()
+    assert 'href="writing/"' in (out / "index.html").read_text()

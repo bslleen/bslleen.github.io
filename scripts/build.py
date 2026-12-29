@@ -24,11 +24,6 @@ from orcid import fetch_works, is_valid_orcid  # noqa: E402
 OUT = ROOT / "_site"
 WORKS = ROOT / "data" / "works.json"
 STATUSES = {"ongoing": "Ongoing", "planned": "Planned", "completed": "Completed", "published": "Published"}
-PAGES = [("index", "About", ""), ("research", "Research", "research/"), ("projects", "Projects", "projects/"),
-         ("publications", "Publications", "publications/"), ("writing", "Writing", "writing/"),
-         ("cv", "CV", "cv/"), ("contact", "Contact", "contact/")]
-
-
 def e(value):
     return html.escape(str(value), quote=True)
 
@@ -68,17 +63,83 @@ def all_works(data):
     return manual + [w for w in cached if not (w.get("doi") and w["doi"].lower() in known)]
 
 
-def figure(name, alt, prefix):
-    return (f'<figure class="diagram" tabindex="0" aria-label="Diagram (scrolls sideways on small screens)"><picture>'
-            f'<source srcset="{prefix}img/gen/{name}-dark.svg" media="(prefers-color-scheme: dark)">'
-            f'<img src="{prefix}img/gen/{name}-light.svg" alt="{e(alt)}" loading="lazy"></picture></figure>')
+def pages_for(d, works):
+    """Sections appear only when they have something in them."""
+    pages = [("index", "About", ""), ("research", "Research", "research/"), ("projects", "Projects", "projects/")]
+    if works:
+        pages.append(("publications", "Publications", "publications/"))
+    if d.get("writing"):
+        pages.append(("writing", "Writing", "writing/"))
+    return pages + [("cv", "CV", "cv/"), ("contact", "Contact", "contact/")]
 
 
 ALTS = {
-    "ablation-pipeline": "Each review is classified unchanged, with its negation removed, and with random words removed as a control; the study compares how often the negative label changes.",
-    "pulse-pipeline": "Pipeline: Google Play data, scheduled collectors, ETL, LLM-assisted labelling, warehouse, dashboard.",
-    "skikda-map": "Map of northern Algeria with Skikda province highlighted on the eastern Mediterranean coast.",
+    "ablation-pipeline": "Each review is classified as written, with its negation removed, and with other words removed as a control; the study compares how often the negative label is lost.",
+    "pulse-pipeline": "Pipeline: Google Play data, collectors, ETL, LLM-assisted labelling, warehouse, dashboard. Filled points mark my parts.",
+    "nbr-plane": "Lines of equal Normalized Burn Ratio in the plane of near-infrared and shortwave-infrared reflectance.",
+    "skikda-map": "Map of north-eastern Algeria with Skikda province highlighted on the Mediterranean coast.",
 }
+NARROW = {"ablation-pipeline", "pulse-pipeline", "nbr-plane"}
+
+
+def figure(name, prefix, cls=""):
+    sources = []
+    if name in NARROW:
+        sources += [(f"{name}-narrow-dark", "(max-width: 46rem) and (prefers-color-scheme: dark)"),
+                    (f"{name}-narrow-light", "(max-width: 46rem)")]
+    sources.append((f"{name}-dark", "(prefers-color-scheme: dark)"))
+    tags = "".join(f'<source srcset="{prefix}img/gen/{f}.svg" media="{m}">' for f, m in sources)
+    return (f'<figure class="diagram {cls}"><picture>{tags}<img src="{prefix}img/gen/{name}-light.svg" '
+            f'alt="{e(ALTS[name])}" loading="lazy"></picture></figure>')
+
+
+def mi(x):
+    return f"<mi>{x}</mi>"
+
+
+def mo(x):
+    return f"<mo>{x}</mo>"
+
+
+def paren(symbol):
+    return f'<mo stretchy="false">{symbol}</mo>'
+
+
+def lost(argument):
+    return (f'<mn>𝟏</mn>{paren("[")}<mi>f</mi>{paren("(")}{argument}{paren(")")}'
+            f'{mo("≠")}<mtext>neg</mtext>{paren("]")}')
+
+
+def row(left, right):
+    return (f'<mtr><mtd style="text-align: right">{left}</mtd>'
+            f'<mtd style="text-align: left"><mrow>{mo("=")}{right}</mrow></mtd></mtr>')
+
+
+DELTA = "<msub><mi>Δ</mi><mi>i</mi></msub>"
+ESTIMAND = (
+    '<math display="block" aria-label="D is the average of Delta i over the reviews first labelled negative. Delta i is one if the '
+    'label is lost when the negation is removed, minus the share of K controls in which it is lost."><mtable>'
+    + row("<mi>D</mi>", f'<mfrac><mn>1</mn><mrow>{paren("|")}<mi>S</mi>{paren("|")}</mrow></mfrac>'
+          f'<munder>{mo("∑")}<mrow><mi>i</mi>{mo("∈")}<mi>S</mi></mrow></munder>{DELTA}')
+    + row(DELTA, lost("<msubsup><mi>x</mi><mi>i</mi><mo>−</mo></msubsup>")
+          + f'{mo("−")}<mfrac><mn>1</mn><mi>K</mi></mfrac><munder>{mo("∑")}<mi>k</mi></munder>'
+          + lost('<msub><mover><mi>x</mi><mo>~</mo></mover><mrow><mi>i</mi><mi>k</mi></mrow></msub>'))
+    + '</mtable></math>')
+
+NBR_MATH = (
+    '<math display="block"><mrow><mtext>NBR</mtext><mo>=</mo><mfrac>'
+    '<mrow><msub><mi>ρ</mi><mtext>NIR</mtext></msub><mo>−</mo><msub><mi>ρ</mi><mtext>SWIR</mtext></msub></mrow>'
+    '<mrow><msub><mi>ρ</mi><mtext>NIR</mtext></msub><mo>+</mo><msub><mi>ρ</mi><mtext>SWIR</mtext></msub></mrow></mfrac>'
+    '<mo>,</mo><mspace width="2em"/><mtext>dNBR</mtext><mo>=</mo><msub><mtext>NBR</mtext><mtext>before</mtext></msub>'
+    '<mo>−</mo><msub><mtext>NBR</mtext><mtext>after</mtext></msub></mrow></math>')
+
+EQUATIONS = {
+    "darija-negation": (ESTIMAND, "S is the set of reviews first labelled negative. x⁻ is a review without its negation, "
+                        "x̃ one of K controls with other words removed. A D above zero means negation matters more than any deleted word would."),
+    "skikda-forest-recovery": (NBR_MATH, "ρ is surface reflectance. Fire lowers near-infrared and raises shortwave-infrared "
+                               "reflectance, so a burn shows as a large positive dNBR."),
+}
+STUDY_FIGURES = {"ablation-pipeline": ["ablation-pipeline"], "pulse-pipeline": ["pulse-pipeline"], "skikda-map": ["skikda-map", "nbr-plane"]}
 
 
 def orcid_link(identity, prefix):
@@ -100,106 +161,130 @@ def profile_links(identity):
     return links
 
 
-def research_block(item, prefix, level=2, full=True):
-    h = [f'<article class="entry" id="{e(item["slug"])}">',
-         f'<p class="meta"><span class="status {e(item["status"])}">{STATUSES[item["status"]]}</span> {e(item["kind"])}</p>',
-         f'<h{level}>{e(item["title"])}</h{level}>', f'<p>{e(item["summary"])}</p>']
-    if full:
-        if item.get("motivation"):
-            src = item["motivation_source"]
-            h.append(f'<p>{e(item["motivation"])} <a class="source" href="{e(src["url"])}">Source: {e(src["label"])}</a></p>')
-        verb = "Planned method" if item["status"] == "planned" else "Method"
-        h.append(f'<h{level + 1}>{verb}</h{level + 1}><ul>' + "".join(f"<li>{e(m)}</li>" for m in item["method"]) + "</ul>")
-        if item.get("figure"):
-            h.append(figure(item["figure"], ALTS[item["figure"]], prefix))
-        if item.get("role"):
-            h.append(f'<p><strong>Contribution.</strong> {e(item["role"])}</p>')
-        h.append(f'<p class="note">{e(item["availability"])}</p>')
-    h.append("</article>")
-    return "".join(h)
+def status(item):
+    return f'<span class="status {e(item["status"])}">{STATUSES[item["status"]]}</span>'
 
 
-def engineering_list(projects):
-    rows = []
-    for p in projects:
-        name = f'<a href="{e(p["url"])}">{e(p["name"])}</a>' if p.get("url") else e(p["name"])
-        note = f' <span class="note">({e(p["note"])})</span>' if p.get("note") else ""
-        rows.append(f'<li class="row"><div><h2>{name}{note}</h2><p class="meta">{e(p["kind"])}</p></div>'
-                    f'<div><p>{e(p["summary"])}</p><p class="tags">{e(" · ".join(p["tags"]))}</p></div></li>')
-    return f'<ul class="rows">{"".join(rows)}</ul>'
+def annotated(aside, body, tag="section", cls="", attrs=""):
+    return f'<{tag} class="annotated {cls}"{attrs}><aside>{aside}</aside><div>{body}</div></{tag}>'
+
+
+def specimen():
+    """The negation question, to try: a CSS-only switch between the three versions of one sentence."""
+    states = [("written", "<span>اليوم</span> <b>ما</b> نقدر<b>ش</b> نحجز", "“Today I can’t book.”",
+               "The two parts in burgundy carry the negation."),
+              ("removed", "اليوم نقدر نحجز", "“Today I can book.”",
+               "The meaning flips. A classifier that reads negation should stop saying “negative”."),
+              ("control", "<b>ما</b> نقدر<b>ش</b> نحجز", "“I can’t book.”",
+               "Another word is gone instead. The complaint survives, so the label should too.")]
+    choices = [("written", "As written"), ("removed", "Negation removed"), ("control", "Control")]
+    inputs = "".join(f'<input type="radio" name="version" id="v-{k}"{" checked" if k == "written" else ""}>' for k, _ in choices)
+    stage = "".join(f'<div class="s-{k}"><p class="darija" lang="ar" dir="rtl">{text}</p><p class="gloss">{gloss}</p>'
+                    f'<p class="note">{note}</p></div>' for k, text, gloss, note in states)
+    labels = "".join(f'<label for="v-{k}">{label}</label>' for k, label in choices)
+    return (f'<fieldset class="specimen"><legend class="hidden">Compare three versions of a constructed Darija sentence</legend>'
+            f'{inputs}<div class="stage">{stage}</div><div class="choices">{labels}</div>'
+            f'<p class="source">A constructed example, not taken from the study data.<br>'
+            f'<a href="research/#darija-negation">How the study tests this</a></p></fieldset>')
+
+
+def study(item, prefix):
+    aside = f'<p>{status(item)}{e(item["kind"])}</p><p>{e(item["availability"])}</p>'
+    if item.get("motivation"):
+        src = item["motivation_source"]
+        aside += f'<p>Burned-area figure: <a href="{e(src["url"])}">{e(src["label"])}</a></p>'
+    h = [f'<div class="measure"><p class="summary">{e(item["summary"])}</p>']
+    if item.get("motivation"):
+        h.append(f'<p>{e(item["motivation"])}</p>')
+    verb = "Planned method" if item["status"] == "planned" else "Method"
+    h.append(f'<h3>{verb}</h3><ul>' + "".join(f"<li>{e(m)}</li>" for m in item["method"]) + "</ul>")
+    if item.get("role"):
+        h.append(f'<h3>My part</h3><p>{e(item["role"])}</p>')
+    h.append("</div>")
+    if item["slug"] in EQUATIONS:
+        math, caption = EQUATIONS[item["slug"]]
+        h.append(f'<figure class="equation">{math}<figcaption class="note">{e(caption)}</figcaption></figure>')
+    for name in STUDY_FIGURES.get(item.get("figure"), []):
+        h.append(figure(name, prefix, "plane" if name == "nbr-plane" else ""))
+    return (f'<article class="study" id="{e(item["slug"])}"><div class="annotated"><div></div><h2>{e(item["title"])}</h2></div>'
+            + annotated(aside, "".join(h), "div") + "</article>")
 
 
 def works_list(works):
-    if not works:
-        return ('<p>No publications or preprints yet. Work in progress is listed under '
-                '<a href="../research/">research</a> and is not presented as published.</p>')
     out = []
     for w in works:
         title = f'<a href="{e(w["url"])}">{e(w["title"])}</a>' if w.get("url") else e(w["title"])
-        bits = [w.get("type"), w.get("venue"), w.get("year")]
-        line = " · ".join(e(b) for b in bits if b)
-        doi = f' · DOI <a href="https://doi.org/{e(w["doi"])}">{e(w["doi"])}</a>' if w.get("doi") else ""
+        line = ", ".join(e(b) for b in (w.get("type"), w.get("venue"), w.get("year")) if b)
+        doi = f' DOI <a href="https://doi.org/{e(w["doi"])}">{e(w["doi"])}</a>' if w.get("doi") else ""
         src = f'<p class="note">Listed on ORCID; added by {e(w["source"])}.</p>' if w.get("source") else ""
-        out.append(f'<li><h3>{title}</h3><p class="meta">{line}{doi}</p>{src}</li>')
-    return f'<ul class="works">{"".join(out)}</ul>'
+        out.append(f'<li><h3>{title}</h3><p>{line}.{doi}</p>{src}</li>')
+    return f'<ul class="entries">{"".join(out)}</ul>'
 
 
-def expertise_table(expertise):
-    return '<dl class="pairs">' + "".join(
-        f"<dt>{e(k)}</dt><dd>{e(', '.join(v))}</dd>" for k, v in expertise.items()) + "</dl>"
+def pairs(mapping):
+    return '<dl class="pairs">' + "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in mapping) + "</dl>"
+
+
+def pagehead(title, lede=""):
+    return f'<header class="pagehead"><h1>{title}</h1>{f"<p>{lede}</p>" if lede else ""}</header>'
 
 
 def page_bodies(d, works, prefix):
     i, aff = d["identity"], d["affiliation"]
     affiliation = f'<a href="{e(aff["url"])}">{e(aff["name"])}</a>, {e(aff["country"])}'
     questions = "".join(
-        f'<li><p class="q">{e(q["text"])}</p><p class="meta"><span class="status {e(q["status"])}">{STATUSES[q["status"]]}</span></p></li>'
-        for q in d["questions"])
-    interests = "".join(f"<dt>{e(x['name'])}</dt><dd>{e(x['note'])}</dd>" for x in d["interests"])
-    research_index = "".join(research_block(r, prefix, 3, full=False).replace(
-        f'<h3>{e(r["title"])}</h3>', f'<h3><a href="research/#{e(r["slug"])}">{e(r["title"])}</a></h3>') for r in d["research"])
+        f'<li><p class="q">{e(q["text"])}</p><p>{status(q)}</p></li>' for q in d["questions"])
+    current = "".join(
+        f'<li><h3><a href="research/#{e(r["slug"])}">{e(r["title"])}</a></h3><p>{e(r["summary"])}</p>'
+        f'<p class="note">{STATUSES[r["status"]]}. {e(r["kind"])}.</p></li>' for r in d["research"])
 
     bodies = {}
     bodies["index"] = (
-        f'<header class="hero"><p class="eyebrow">{e(d["role"])} · {affiliation}</p>'
-        f'<h1>{e(d["headline"])}</h1><p class="lede">{e(d["intro"])}</p>{orcid_link(i, prefix)}</header>'
-        '<aside class="example" aria-label="Illustration of the negation question">'
-        '<p class="darija" lang="ar" dir="rtl"><b>ما</b> نقدر<b>ش</b></p><p>“I can’t”. A constructed Darija example. '
-        'The two marked parts carry the negation. Delete them and it reads “I can”. Does a classifier notice?</p></aside>'
-        f'<section><h2>Research questions</h2><ol class="questions">{questions}</ol></section>'
-        f'<section><h2>Current research</h2>{research_index}</section>'
-        f'<section><h2>Interests</h2><dl class="pairs">{interests}</dl></section>')
-    bodies["research"] = ('<header class="hero"><h1>Research</h1><p class="lede">Ongoing and planned undergraduate work. '
-                          'Nothing here is peer reviewed.</p></header>'
-                          + "".join(research_block(r, prefix) for r in d["research"]))
-    bodies["projects"] = ('<header class="hero"><h1>Projects</h1><p class="lede">Engineering work, mostly built alone, '
-                          f'on <a href="https://github.com/{e(i["github"])}">GitHub</a>.</p></header>'
-                          + engineering_list(d["engineering"]))
-    bodies["publications"] = f'<header class="hero"><h1>Publications</h1></header>{works_list(works)}'
-    bodies["writing"] = ('<header class="hero"><h1>Technical writing</h1></header><p>No notes are published yet. '
-                         'Planned topics: controls for word-deletion experiments, and collecting app-store data without losing days.</p>')
+        f'<div class="opening"><header><h1>{e(d["opening_question"])}</h1><p class="lede">{e(d["intro"])}</p>'
+        f'<p class="who">{e(d["role"])} at {affiliation}.</p>{orcid_link(i, prefix)}</header>{specimen()}</div>'
+        + annotated("<h2>Questions</h2><p>What I am trying to find out, and how far along each one is.</p>",
+                    f'<ul class="questions">{questions}</ul>')
+        + annotated('<h2>Studies</h2><p>Coursework and independent work. None of it is peer reviewed.</p>',
+                    f'<ul class="entries measure">{current}</ul>')
+        + annotated("<h2>Interests</h2>", pairs((x["name"], x["note"]) for x in d["interests"])))
+    bodies["research"] = (pagehead("Research", "Ongoing and planned undergraduate work. Nothing here is peer reviewed.")
+                          + "".join(study(r, prefix) for r in d["research"]))
+    rows = []
+    for p in d["engineering"]:
+        name = f'<a href="{e(p["url"])}">{e(p["name"])}</a>' if p.get("url") else e(p["name"])
+        note = f'<br>{e(p["note"])}' if p.get("note") else ""
+        rows.append(f'<li><p class="kind">{e(p["kind"])}{note}</p><div class="measure"><h2>{name}</h2><p>{e(p["summary"])}</p>'
+                    f'<p class="note">{e(", ".join(p["tags"]))}</p></div></li>')
+    bodies["projects"] = (pagehead("Projects", f'Software I have built, mostly alone. More is on <a href="https://github.com/{e(i["github"])}">GitHub</a>.')
+                          + f'<ul class="index">{"".join(rows)}</ul>')
+    if works:
+        bodies["publications"] = pagehead("Publications") + annotated("", works_list(works))
+    if d.get("writing"):
+        notes = "".join(f'<li><h3><a href="{e(n["url"])}">{e(n["title"])}</a></h3><p>{e(n["summary"])}</p>'
+                        f'<p class="note">{e(n["date"])}</p></li>' for n in d["writing"])
+        bodies["writing"] = pagehead("Writing") + annotated("", f'<ul class="entries measure">{notes}</ul>')
     cv_research = "".join(
-        f'<li><h3>{e(r["title"])}</h3><p class="meta">{STATUSES[r["status"]]} · {e(r["kind"])}</p><p>{e(r["summary"])}</p></li>'
+        f'<li><h3>{e(r["title"])}</h3><p>{e(r["summary"])}</p><p class="note">{STATUSES[r["status"]]}. {e(r["kind"])}.</p></li>'
         for r in d["research"])
-    cv_eng = "".join(f'<li><strong>{e(p["name"])}.</strong> {e(p["summary"])}</li>' for p in d["engineering"][:4])
-    contact_line = " · ".join(f'<a href="{e(u)}">{e(u.replace("mailto:", "").replace("https://", ""))}</a>'
-                              for _, u in profile_links(i)[:3])
-    pubs = f"<section><h2>Publications</h2>{works_list(works)}</section>" if works else ""
+    cv_eng = "".join(f'<li><h3>{e(p["name"])}</h3><p>{e(p["summary"])}</p></li>' for p in d["engineering"][:4])
+    contacts = "".join(f'<a href="{e(u)}">{e(u.replace("mailto:", "").replace("https://", "").replace("www.", ""))}</a>'
+                       for _, u in profile_links(i)[:3])
+    pubs = annotated("<h2>Publications</h2>", works_list(works)) if works else ""
     bodies["cv"] = (
-        f'<header class="hero cv-head"><h1>{e(i["name"])}</h1><p class="meta">{contact_line}</p>{orcid_link(i, prefix)}'
-        f'<p class="screen-only"><a class="button" href="{prefix}lina-boussiala-cv.pdf">Download PDF</a></p></header>'
-        f'<section><h2>Education</h2><h3>{e(aff["name"])}</h3><p>{e(d["role"])}. Expected graduation {e(d["graduation"])}.</p></section>'
-        f'<section><h2>Research interests</h2><p>{e("; ".join(x["name"] for x in d["interests"]))}.</p></section>'
-        f'<section><h2>Research in progress</h2><ul class="works">{cv_research}</ul></section>{pubs}'
-        f'<section><h2>Selected engineering</h2><ul>{cv_eng}</ul></section>'
-        f'<section><h2>Skills</h2>{expertise_table(d["expertise"])}</section>')
-    ids = "".join(f'<dt>{e(label)}</dt><dd><a rel="me" href="{e(url)}">{e(url.replace("mailto:", ""))}</a></dd>'
-                  for label, url in profile_links(i))
+        f'<header class="pagehead cv-head"><h1>{e(i["name"])}</h1><p class="contacts">{contacts}</p>{orcid_link(i, prefix)}'
+        f'<p class="screen-only"><a href="{prefix}lina-boussiala-cv.pdf">Download this CV as a PDF</a></p></header>'
+        + annotated("<h2>Education</h2>", f'<h3>{e(aff["name"])}</h3><p>{e(d["role"])}. Expected graduation {e(d["graduation"])}.</p>')
+        + annotated("<h2>Interests</h2>", f'<p class="measure">{e("; ".join(x["name"] for x in d["interests"]))}.</p>')
+        + annotated("<h2>Research in progress</h2>", f'<ul class="entries measure">{cv_research}</ul>') + pubs
+        + annotated("<h2>Engineering</h2>", f'<ul class="entries measure">{cv_eng}</ul>')
+        + annotated("<h2>Skills</h2>", pairs((k, ", ".join(v)) for k, v in d["expertise"].items())))
+    ids = [(label, f'<a rel="me" href="{e(url)}">{e(url.replace("mailto:", "").replace("https://", "").replace("www.", ""))}</a>')
+           for label, url in profile_links(i)]
     if i.get("orcid"):
-        ids = f"<dt>ORCID</dt><dd>{orcid_link(i, prefix)}</dd>" + ids
-    bodies["contact"] = ('<header class="hero"><h1>Contact and identifiers</h1><p class="lede">I am interested in '
-                         'research internships and in talking about Darija, evaluation and satellite data.</p></header>'
-                         f'<dl class="pairs">{ids}</dl>')
+        ids.insert(0, ("ORCID", orcid_link(i, prefix)))
+    listing = "".join(f"<dt>{e(k)}</dt><dd>{v}</dd>" for k, v in ids)
+    bodies["contact"] = (pagehead("Contact", "I am interested in research internships, and in talking about Darija, evaluation and satellite data.")
+                         + annotated("", f'<dl class="pairs contact-list">{listing}</dl>'))
     return bodies
 
 
@@ -225,14 +310,14 @@ def json_ld(d, works):
     return json.dumps(graph, ensure_ascii=False).replace("<", "\\u003c")
 
 
-def shell(d, key, path, title, body, prefix, ld):
+def shell(d, pages, key, path, title, body, prefix, ld):
     i = d["identity"]
-    full_title = i["name"] if key == "index" else f"{title} · {i['name']}"
+    full_title = i["name"] if key == "index" else f"{title} | {i['name']}"
     canonical = f"{d['site_url']}/{path}"
     desc = f"{d['role']} at {d['affiliation']['name']}. {d['headline']}"
     nav = "".join(
         f'<a href="{prefix + p or "./"}"{" aria-current=" + chr(34) + "page" + chr(34) if k == key else ""}>{label}</a>'
-        for k, label, p in PAGES)
+        for k, label, p in pages)
     ld_tag = f'<script type="application/ld+json">{ld}</script>' if key in ("index", "publications") else ""
     return f"""<!doctype html>
 <html lang="en">
@@ -250,18 +335,20 @@ def shell(d, key, path, title, body, prefix, ld):
 <meta property="og:image" content="{e(d['site_url'])}/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5efe3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181513" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{prefix}img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="{prefix}fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{prefix}fonts/newsreader-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{prefix}style.css">
 {ld_tag}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<nav aria-label="Main"><a class="brand" href="{prefix or './'}">{e(i['name'])}</a><div>{nav}</div></nav>
+<nav aria-label="Main"><a class="brand" href="{prefix or './'}"><img src="{prefix}img/favicon.svg" alt="">{e(i['name'])}</a><div>{nav}</div></nav>
 <main id="main">
 {body}
 </main>
-<footer><p>{e(i['name'])} · {e(d['affiliation']['name'])}</p><p>No cookies, no analytics, no third-party requests. <a href="https://github.com/{e(i['github'])}/{e(i['github'])}.github.io">Source</a></p></footer>
+<footer><p>{e(i['name'])}, {e(d['affiliation']['name'])}</p><p>No cookies or tracking. <a href="https://github.com/{e(i['github'])}/{e(i['github'])}.github.io">Read the source</a></p></footer>
 </body>
 </html>
 """
@@ -270,34 +357,40 @@ def shell(d, key, path, title, body, prefix, ld):
 def profile_readme(d, works):
     i, aff, site = d["identity"], d["affiliation"], d["site_url"]
 
-    def pic(name, alt, width="100%"):
-        return (f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="assets/{name}-dark.svg">\n'
+    def pic(name, alt, width="100%", narrow=False):
+        sources = ""
+        if narrow:
+            sources = (f'  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/{name}-narrow-dark.svg">\n'
+                       f'  <source media="(max-width: 600px)" srcset="assets/{name}-narrow-light.svg">\n')
+        return (f'<picture>\n{sources}  <source media="(prefers-color-scheme: dark)" srcset="assets/{name}-dark.svg">\n'
                 f'  <img src="assets/{name}-light.svg" width="{width}" alt="{e(alt)}">\n</picture>')
 
     out = ["<!-- Generated from data/profile.yaml in bslleen/bslleen.github.io. Edit there, not here. -->", "",
-           pic("banner", f"{i['name']}. {d['headline']} A constructed example: deleting the Darija negation turns 'I can't' into 'I can'."), "",
-           f"{d['role']} at [{aff['name']}]({aff['url']}), {aff['country']}. {d['intro']}", ""]
+           pic("banner", f"{i['name']}. {d['opening_question']} A constructed Darija sentence meaning 'Today I can't book', with its negation marked."), "",
+           "<br>", "",
+           f"{d['intro']}", "",
+           f"{d['role']} at [{aff['name']}]({aff['url']}), {aff['country']}.", ""]
     links = [("Academic site", site), ("CV", f"{site}/cv/")]
     if i.get("orcid"):
-        links.insert(0, ("ORCID " + str(i["orcid"]), f"https://orcid.org/{i['orcid']}"))
+        links.insert(0, (f"ORCID {i['orcid']}", f"https://orcid.org/{i['orcid']}"))
     links += [(label, url) for label, url in profile_links(i) if label != "GitHub"]
-    out += [" · ".join(f"[{label}]({url})" for label, url in links), "", "## Research questions", ""]
-    out += [f"{n}. {q['text']} <sub>{STATUSES[q['status']].upper()}</sub>" for n, q in enumerate(d["questions"], 1)]
-    out += ["", "## Research", ""]
+    out += ["&emsp;".join(f"[{label}]({url})" for label, url in links), "", "<br>", "", "## Questions", ""]
+    out += [f"- {q['text']} *{STATUSES[q['status']]}.*" for q in d["questions"]]
+    out += ["", "<br>", "", "## Studies", ""]
     for r in d["research"]:
-        out += [f"### [{r['title']}]({site}/research/#{r['slug']})", "",
-                f"<sub>{STATUSES[r['status']].upper()} · {r['kind'].upper()}</sub>", "", r["summary"], ""]
+        out += [f"### [{r['title']}]({site}/research/#{r['slug']})", "", r["summary"], ""]
         if r.get("role"):
             out += [r["role"], ""]
         if r["slug"] == "darija-negation":
-            out += [pic("ablation-pipeline", ALTS["ablation-pipeline"]), ""]
-        out += [f"<sub>{r['availability']}</sub>", ""]
-    out += ["## Engineering", "", "| Project | What it is | Built with |", "|---|---|---|"]
+            out += [pic("ablation-pipeline", ALTS["ablation-pipeline"], narrow=True), "",
+                    "The quantity of interest, over reviews $S$ first labelled negative, with $K$ controls each:", "",
+                    r"$$D=\frac{1}{|S|}\sum_{i\in S}\Delta_i$$", "",
+                    r"$$\Delta_i=\mathbf{1}[f(x_i^{-})\neq\text{neg}]-\frac{1}{K}\sum_{k}\mathbf{1}[f(\tilde{x}_{ik})\neq\text{neg}]$$", ""]
+        out += [f"*{STATUSES[r['status']]}. {r['kind']}. {r['availability']}*", ""]
+    out += ["<br>", "", "## Software", ""]
     for p in d["engineering"]:
-        name = f"[{p['name']}]({p['url']})" if p.get("url") else f"{p['name']} <sub>{p.get('note', '')}</sub>"
-        out.append(f"| {name} | {p['summary']} | {', '.join(p['tags'])} |")
-    out += ["", "## Interests", ""] + [f"- **{x['name']}.** {x['note']}" for x in d["interests"]]
-    out += ["", "## Expertise", ""] + [f"- **{k}:** {', '.join(v)}" for k, v in d["expertise"].items()]
+        name = f"[**{p['name']}**]({p['url']})" if p.get("url") else f"**{p['name']}** ({p.get('note', '').lower()})"
+        out.append(f"- {name}. {p['summary']} *{', '.join(p['tags'])}.*")
     if works:
         out += ["", "## Publications and preprints", ""]
         for w in works:
@@ -305,26 +398,29 @@ def profile_readme(d, works):
             meta = ", ".join(str(x) for x in (w.get("type"), w.get("venue"), w.get("year")) if x)
             doi = f" DOI: [{w['doi']}](https://doi.org/{w['doi']})" if w.get("doi") else ""
             out.append(f"- {title}. {meta}.{doi}")
+    out += ["", "<br>", "", "## Interests and tools", ""]
+    out.append("; ".join(x["name"] for x in d["interests"]) + ".")
+    out += [""] + [f"- *{k}:* {', '.join(v)}" for k, v in d["expertise"].items()]
     return "\n".join(out) + "\n"
 
 
 def build(data=None, out=OUT):
     d = data or load()
     works = all_works(d)
+    pages = pages_for(d, works)
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "static", out)
     ld = json_ld(d, works)
-    for key, title, path in PAGES:
+    for key, title, path in pages:
         prefix = "../" if path else ""
         target = out / path / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(shell(d, key, path, title, page_bodies(d, works, prefix)[key], prefix, ld))
+        target.write_text(shell(d, pages, key, path, title, page_bodies(d, works, prefix)[key], prefix, ld))
     # GitHub Pages serves 404.html from any depth, so its links must be root-absolute.
-    (out / "404.html").write_text(shell(d, "404", "404.html", "Page not found",
-                                        '<header class="hero"><h1>Page not found</h1><p><a href="/">Go to the start page</a></p></header>',
-                                        "/", ld))
-    urls = "".join(f"<url><loc>{e(d['site_url'])}/{p}</loc></url>" for _, _, p in PAGES)
+    (out / "404.html").write_text(shell(d, pages, "404", "404.html", "Page not found",
+                                        pagehead("Page not found", '<a href="/">Go to the start page</a>'), "/", ld))
+    urls = "".join(f"<url><loc>{e(d['site_url'])}/{p}</loc></url>" for _, _, p in pages)
     (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {d['site_url']}/sitemap.xml\n")
     (out / ".nojekyll").write_text("")
