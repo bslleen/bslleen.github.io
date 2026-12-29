@@ -68,7 +68,7 @@ body > main > article.entry > p, body > main > article.entry > ul { max-width: 4
 
 .rows, .works { list-style: none; padding: 0; }
 .row { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 2rem; border-top: 1px solid var(--rule); padding: 1.5rem 0 0.5rem; }
-.row h3 { margin-bottom: 0.2rem; }
+.row h2 { font-size: 1.35rem; margin-bottom: 0.2rem; }
 .works li { margin-bottom: 1.5rem; }
 
 .pairs { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0.75rem 2rem; }

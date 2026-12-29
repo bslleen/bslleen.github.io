@@ -124,7 +124,7 @@ def engineering_list(projects):
     for p in projects:
         name = f'<a href="{e(p["url"])}">{e(p["name"])}</a>' if p.get("url") else e(p["name"])
         note = f' <span class="note">({e(p["note"])})</span>' if p.get("note") else ""
-        rows.append(f'<li class="row"><div><h3>{name}{note}</h3><p class="meta">{e(p["kind"])}</p></div>'
+        rows.append(f'<li class="row"><div><h2>{name}{note}</h2><p class="meta">{e(p["kind"])}</p></div>'
                     f'<div><p>{e(p["summary"])}</p><p class="tags">{e(" · ".join(p["tags"]))}</p></div></li>')
     return f'<ul class="rows">{"".join(rows)}</ul>'
 
